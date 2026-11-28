@@ -1,0 +1,17 @@
+#!/bin/sh
+# Merges only the ASUS XG27AQDMG's display settings into KWin's kwinoutputconfig.json (matched by its EDID identifier); every other
+# output and every setup stay as KWin wrote them on this machine. A monitor KWin has not seen yet gets them on the next apply.
+# HDR calibrated to the monitor's EDID (800 nits peak, 259 nits full-frame average): SDR white at 240 stays under the average, so
+# white windows don't trip the panel's brightness limiter. VRR off: it flickers dark colours on this OLED. 120 Hz: 60 fps games pace evenly.
+# shortcut: needs jq (in the package list); an empty file (fresh install) stays empty and KWin writes it at first login
+in=$(cat; echo .); in=${in%.}   # keeps the trailing newline, so an unchanged file comes back byte for byte
+[ -n "$in" ] || exit 0
+out=$(printf '%s' "$in" | jq --indent 4 --argjson s '{
+  "highDynamicRange": true, "wideColorGamut": true, "hdrColorProfileSource": "EDID",
+  "maxPeakBrightnessOverride": 800, "sdrBrightness": 240, "sdrGamutWideness": 0,
+  "vrrPolicy": "Never", "scale": 1.1,
+  "mode": {"cvt": {"clock": 497750, "flags": 9, "hdisplay": 2560, "hskew": 0, "hsyncEnd": 2640, "hsyncStart": 2608, "htotal": 2720,
+                   "vdisplay": 1440, "vscan": 0, "vsyncEnd": 1448, "vsyncStart": 1443, "vtotal": 1525}, "flags": 0}
+}' 'map(if .name == "outputs" then .data |= map(if (.edidIdentifier // "") | startswith("AUS 10226 ") then . + $s else . end) else . end)') || { printf '%s' "$in"; exit 0; }
+# nothing to change: hand KWin's own text back, so an apply never rewrites the file just for jq's number and spacing style
+if [ "$(printf '%s' "$in" | jq -cS .)" = "$(printf '%s' "$out" | jq -cS .)" ]; then printf '%s' "$in"; else printf '%s\n' "$out"; fi
