@@ -1,0 +1,67 @@
+#!/bin/sh
+# Benchmark every ODoH relay and pin the fastest in dnscrypt-proxy's odoh-cloudflare route.
+# dnscrypt-proxy picks among several relays at random (rand.Intn in route()), never by speed.
+# Runs from the NetworkManager dispatcher when proton0 comes up, or by hand: sudo odoh-relay-rank
+# shortcut: no check while connected (dnscrypt-proxy logs nothing above Debug when a relay dies), so a
+# relay that dies mid-session stops DNS until the next reconnect or a manual run; add a watcher if
+# dnscrypt-proxy gains a failure event or relays start dying often.
+# Env for testing: CONF, CACHE_SRC, LOCK, DRYRUN=1 (report only, change nothing).
+set -eu
+CONF=${CONF:-/etc/dnscrypt-proxy/dnscrypt-proxy.toml}
+CACHE_SRC=${CACHE_SRC:-/var/cache/dnscrypt-proxy}
+DRYRUN=${DRYRUN:-0}
+PORT=5300
+ROUTE_RE="server_name='odoh-cloudflare', via=\[[^]]*\]"
+DOMAINS="wikipedia.org github.com example.org archlinux.org kernel.org mozilla.org debian.org bbc.co.uk proton.me reddit.com"
+
+exec 9>"${LOCK:-/run/lock/odoh-relay-rank.lock}"
+flock -n 9 || { echo "already running"; exit 0; }
+
+grep -q "$ROUTE_RE" "$CONF" || { echo "route for odoh-cloudflare not found in $CONF; nothing changed"; exit 1; }
+# right after a (re)start the service may still be downloading the relay list
+i=0; while [ ! -f "$CACHE_SRC/odoh-relays.md" ] && [ $i -lt 30 ]; do sleep 1; i=$((i + 1)); done
+
+tmp=$(mktemp -d); pid=
+trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null; rm -rf "$tmp"' EXIT
+cp "$CACHE_SRC"/*.md "$tmp"/
+relays=$(sed -n 's/^## //p' "$tmp/odoh-relays.md")
+[ -n "$relays" ] || { echo "no relays in odoh-relays.md; nothing changed"; exit 1; }
+# shellcheck disable=SC2086 # split on purpose
+n=$(printf '%s\n' $DOMAINS | wc -l)
+
+best='' best_ms=''
+for r in $relays; do
+  # a throwaway instance on another port, cache off, pinned to this relay
+  sed -e "s|^listen_addresses = .*|listen_addresses = ['127.0.0.1:$PORT']|" \
+      -e "s|^cache = true|cache = false|" \
+      -e "s|^use_syslog = true|use_syslog = false|" -e "/^log_file = /d" \
+      -e "s|/var/cache/dnscrypt-proxy/|$tmp/|" \
+      -e "s|$ROUTE_RE|server_name='odoh-cloudflare', via=['$r']|" "$CONF" > "$tmp/bench.toml"
+  dnscrypt-proxy -config "$tmp/bench.toml" > "$tmp/$r.log" 2>&1 & pid=$!
+  ready=0 i=0
+  while [ $i -lt 20 ]; do
+    if dig @127.0.0.1 -p $PORT +tries=1 +time=2 example.com > /dev/null 2>&1; then ready=1; break; fi
+    sleep 1; i=$((i + 1))
+  done
+  : > "$tmp/times"
+  if [ $ready = 1 ]; then
+    for d in $DOMAINS; do
+      dig @127.0.0.1 -p $PORT +tries=1 +time=3 "$d" 2> /dev/null | awk '/Query time/{print $4}' >> "$tmp/times" || true
+    done
+  fi
+  kill "$pid" 2> /dev/null || true; wait "$pid" 2> /dev/null || true; pid=
+  got=$(wc -l < "$tmp/times")
+  med=
+  # a relay that drops more than one query is not trusted
+  if [ "$got" -ge $((n - 1)) ]; then med=$(sort -n "$tmp/times" | sed -n "$(((got + 1) / 2))p"); fi
+  echo "$r: median=${med:-FAIL}ms answered=$got/$n"
+  if [ -n "$med" ] && { [ -z "$best_ms" ] || [ "$med" -lt "$best_ms" ]; }; then best=$r best_ms=$med; fi
+done
+
+[ -n "$best" ] || { echo "no relay answered; config unchanged"; exit 1; }
+new="server_name='odoh-cloudflare', via=['$best']"
+if grep -qF "$new" "$CONF"; then echo "already pinned to $best (${best_ms}ms)"; exit 0; fi
+if [ "$DRYRUN" = 1 ]; then echo "DRYRUN: would pin $best (${best_ms}ms)"; exit 0; fi
+sed -i "s|$ROUTE_RE|$new|" "$CONF"
+systemctl restart dnscrypt-proxy
+echo "pinned $best (${best_ms}ms), dnscrypt-proxy restarted"

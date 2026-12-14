@@ -49,6 +49,7 @@ The scripts in `.chezmoiscripts/` handle what lives outside the home folder:
 - apply the Kanagawa Wave global theme once, if a Plasma session is running (Plasma keeps its settings in `~/.config/kdedefaults`, which chezmoi doesn't track)
 - set the profile picture from `~/.face`
 - on Carbon only (Zephyrus G14 GA403UV, which never wakes from sleep): set up hibernation (a swap file, NVIDIA kept out of the initramfs) so closing the lid hibernates
+- send system DNS through Cloudflare's [Oblivious DoH](https://developers.cloudflare.com/1.1.1.1/encryption/oblivious-dns-over-https/) with [dnscrypt-proxy](https://github.com/DNSCrypt/dnscrypt-proxy) (files in `dnscrypt/`), and pin the fastest relay each time Proton VPN connects. If DNS stops working mid-session, reconnect Proton or run `sudo odoh-relay-rank`
 
 Themes for fish, delta, bat, btop, gitui and oh-my-posh come from [kanagawa-community](https://github.com/kanagawa-community) via `.chezmoiexternal.toml`, pinned to a tag or commit. Change the pin there to update.
 

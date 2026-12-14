@@ -21,11 +21,17 @@ for f in "$repo"/.chezmoiscripts/*; do
   sh -n "$tmp/script"
   if command -v shellcheck >/dev/null; then shellcheck -s sh "$tmp/script"; fi
 done
+# repo-only scripts that the setup scripts install
+for f in "$repo"/dnscrypt/odoh-relay-rank "$repo"/dnscrypt/90-odoh-relay-rank; do
+  echo "script: ${f#"$repo"/}"
+  sh -n "$f"
+  if command -v shellcheck >/dev/null; then shellcheck -s sh "$f"; fi
+done
 
 echo "apply into a temporary home"
 cm apply --exclude scripts
 # repo-only folders must stay out of $HOME (.chezmoiignore)
-for d in test zen README.md; do
+for d in test zen dnscrypt README.md; do
   [ ! -e "$tmp/home/$d" ] || { echo "$d was deployed to \$HOME; add it to .chezmoiignore"; exit 1; }
 done
 echo "ok"

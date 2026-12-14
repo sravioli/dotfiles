@@ -1,0 +1,5 @@
+#!/bin/sh
+# NetworkManager dispatcher: re-rank ODoH relays each time the Proton VPN interface comes up.
+[ "$1" = proton0 ] && [ "$2" = up ] || exit 0
+# run outside the dispatcher (it has a timeout); output goes to: journalctl -u odoh-relay-rank
+systemd-run --no-block --collect --unit=odoh-relay-rank /usr/local/bin/odoh-relay-rank

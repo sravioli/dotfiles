@@ -1,0 +1,35 @@
+#!/bin/sh
+# System DNS through Cloudflare's Oblivious DoH (ODoH): dnscrypt-proxy on 127.0.0.1:53 sends every query
+# through a relay, so Cloudflare never sees the IP and the relay never sees the names.
+# Re-runs when a file in dnscrypt/ changes:
+# config {{ include "dnscrypt/dnscrypt-proxy.toml" | sha256sum }}
+# rank   {{ include "dnscrypt/odoh-relay-rank" | sha256sum }}
+# hook   {{ include "dnscrypt/90-odoh-relay-rank" | sha256sum }}
+set -e
+command -v dnscrypt-proxy >/dev/null || { echo "dnscrypt-proxy not installed; skipping ODoH DNS"; exit 0; }
+src={{ .chezmoi.sourceDir | quote }}/dnscrypt
+
+# stock config plus: server_names odoh-cloudflare, the two ODoH sources, a route via any relay
+# (odoh-relay-rank pins the fastest) and skip_incompatible, so no query goes out without a relay
+sudo install -m 644 "$src/dnscrypt-proxy.toml" /etc/dnscrypt-proxy/dnscrypt-proxy.toml
+sudo install -m 755 "$src/odoh-relay-rank" /usr/local/bin/odoh-relay-rank
+# NetworkManager runs it each time Proton VPN's proton0 comes up
+sudo install -m 755 "$src/90-odoh-relay-rank" /etc/NetworkManager/dispatcher.d/90-odoh-relay-rank
+
+# NetworkManager must leave resolv.conf alone, and systemd-resolved must not run: nsswitch asks it
+# first, and Proton gives its link a catch-all (~.) route to Proton's DNS. Masked, not disabled:
+# its varlink sockets would start it again.
+printf '[main]\ndns=none\nrc-manager=unmanaged\n' | sudo tee /etc/NetworkManager/conf.d/90-dnscrypt.conf >/dev/null
+sudo systemctl enable dnscrypt-proxy.service
+sudo systemctl mask systemd-resolved.service systemd-resolved-varlink.socket systemd-resolved-monitor.socket
+
+# the rest needs a running systemd (test/container.sh has none)
+[ -d /run/systemd/system ] || exit 0
+sudo systemctl stop systemd-resolved.service systemd-resolved-varlink.socket systemd-resolved-monitor.socket
+sudo systemctl restart NetworkManager
+# often a symlink to resolved's stub; replace it with a file
+sudo rm -f /etc/resolv.conf
+echo 'nameserver 127.0.0.1' | sudo tee /etc/resolv.conf >/dev/null
+sudo systemctl restart dnscrypt-proxy
+# without a working relay the config keeps via ['*'], which still works
+sudo /usr/local/bin/odoh-relay-rank || true
