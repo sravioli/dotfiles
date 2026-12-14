@@ -24,7 +24,7 @@ fi
 mkdir -p "$chrome/sine-mods"
 [ -f "$chrome/utils/chrome.manifest" ] || fetch "$bootloader/profile.zip" "$chrome"
 [ -f "$chrome/JS/sine.sys.mjs" ] || fetch "$engine" "$chrome"
-cp -r --update=none "{{ .chezmoi.sourceDir }}/zen/sine-mods/." "$chrome/sine-mods/"
+cp -R --update=none "{{ .chezmoi.sourceDir }}/zen/sine-mods/." "$chrome/sine-mods/"
 # mod settings (saved by zen/export-prefs.sh): replace those keys in prefs.js, which Zen rewrites on exit
 prefs="$cfg/$profile/prefs.js"
 if [ ! -s "{{ .chezmoi.sourceDir }}/zen/mod-prefs.js" ]; then
