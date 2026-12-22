@@ -1,0 +1,43 @@
+#!/bin/sh
+# Soulseek in rootless podman: slskd shares gluetun's network namespace (own Proton WireGuard tunnel,
+# P2P servers, port forwarding), and soulseek-check scans finished downloads in a network-less container.
+# Sets up what the tracked files can't carry: folders, container ownership, ACLs, enabled units.
+# Re-runs when one of those files changes:
+# vpn     {{ include "dot_config/containers/systemd/soulseek-vpn.container" | sha256sum }}
+# slskd   {{ include "dot_config/containers/systemd/soulseek-slskd.container" | sha256sum }}
+# port    {{ include "dot_config/soulseek/executable_port-up.sh" | sha256sum }}
+# image   {{ include "dot_config/soulseek/check/Containerfile" | sha256sum }}
+# checker {{ include "dot_config/soulseek/check/check.py" | sha256sum }}
+# host    {{ include "dot_local/bin/executable_soulseek-check" | sha256sum }}
+set -e
+command -v podman >/dev/null || { echo "podman not installed; skipping Soulseek"; exit 0; }
+slsk="$HOME/Downloads/slsk"
+app="$HOME/.local/share/soulseek/app"
+mkdir -p "$slsk/.inbox" "$slsk/share" "$app"
+chmod 755 "$slsk/share"
+# Inside `podman unshare`, uid 1000 is the containers' user (a subuid on the host) and uid 0 is you.
+podman unshare chown 1000:1000 "$app"
+# slskd writes the inbox; the default ACLs keep everything it creates editable by you too
+podman unshare setfacl -m u:1000:rwx,d:u:1000:rwx,d:u:0:rwx "$slsk/.inbox"
+
+# file managers and indexers must never parse unscanned or quarantined files
+if command -v balooctl6 >/dev/null; then
+  for d in "$slsk/.inbox" "$slsk/quarantine"; do
+    mkdir -p "$d"
+    balooctl6 config show excludeFolders | grep -qF "$d" || balooctl6 config add excludeFolders "$d"
+  done
+fi
+chmod 700 "$slsk/quarantine"
+
+# the rest needs a running systemd user session (test/container.sh has none)
+systemctl --user show-environment >/dev/null 2>&1 || exit 0
+systemctl --user daemon-reload
+systemctl --user enable --now soulseek-port.path soulseek-check.timer soulseek-check-update.timer podman-auto-update.timer
+# checker image and virus database; also re-run by the daily timer
+podman image exists localhost/soulseek-check || "$HOME/.local/bin/soulseek-check" update
+
+if podman secret exists soulseek-wg-key; then
+  systemctl --user restart soulseek-vpn.service
+else
+  echo "Soulseek: run soulseek-secrets, then: systemctl --user start soulseek-vpn"
+fi

@@ -1,0 +1,6 @@
+[Unit]
+Description=Update the Soulseek checker image and virus database
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/soulseek-check update

@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch the Soulseek forwarded port
+
+[Path]
+PathChanged=%h/.config/soulseek/port.env
+
+[Install]
+WantedBy=default.target

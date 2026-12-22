@@ -1,0 +1,35 @@
+[Unit]
+Description=Soulseek client (slskd), network only through soulseek-vpn
+# Stop with the tunnel; soulseek-vpn Upholds this unit so it comes back with it.
+BindsTo=soulseek-vpn.service
+After=soulseek-vpn.service
+
+[Container]
+Image=docker.io/slskd/slskd:latest
+AutoUpdate=registry
+ContainerName=soulseek-slskd
+# Shares the VPN container's network namespace: no route except the tunnel.
+Network=soulseek-vpn.container
+User=1000:1000
+ReadOnly=true
+Tmpfs=/tmp
+Tmpfs=/.net
+DropCapability=all
+NoNewPrivileges=true
+Secret=soulseek-username,type=env,target=SLSKD_SLSK_USERNAME
+Secret=soulseek-password,type=env,target=SLSKD_SLSK_PASSWORD
+Secret=soulseek-username,type=env,target=SLSKD_USERNAME
+Secret=soulseek-web-password,type=env,target=SLSKD_PASSWORD
+Environment="SLSKD_SHARED_DIR=/music;/share" SLSKD_NO_HTTPS=true
+EnvironmentFile=%h/.config/soulseek/port.env
+Environment=SLSKD_DOWNLOADS_DIR=/downloads SLSKD_INCOMPLETE_DIR=/app/incomplete
+Volume=%h/.local/share/soulseek/app:/app
+Volume=%h/Music:/music:ro
+Volume=%h/Downloads/slsk/share:/share:ro
+Volume=%h/Downloads/slsk/.inbox:/downloads
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
