@@ -16,18 +16,24 @@ Tmpfs=/tmp
 Tmpfs=/.net
 DropCapability=all
 NoNewPrivileges=true
+Memory=2g
+PidsLimit=512
 Secret=soulseek-username,type=env,target=SLSKD_SLSK_USERNAME
 Secret=soulseek-password,type=env,target=SLSKD_SLSK_PASSWORD
 Secret=soulseek-username,type=env,target=SLSKD_USERNAME
 Secret=soulseek-web-password,type=env,target=SLSKD_PASSWORD
 Environment=SLSKD_SHARED_DIR=/music SLSKD_NO_HTTPS=true
-EnvironmentFile=%h/.config/soulseek/port.env
+EnvironmentFile=%t/soulseek-port.env
 Environment=SLSKD_DOWNLOADS_DIR=/downloads SLSKD_INCOMPLETE_DIR=/app/incomplete
 Volume=%h/.local/share/soulseek/app:/app
+Volume=%h/.config/soulseek/slskd.yml:/app/slskd.yml:ro
 Volume=%h/Music:/music:ro
+Volume=%t/soulseek-resolv.conf:/etc/resolv.conf:ro
 Volume=%h/slsk/.inbox:/downloads
 
 [Service]
+# gluetun can write port.env: pass on one port line and nothing else
+ExecStartPre=/bin/sh -c 'grep -axEm1 "SLSKD_SLSK_LISTEN_PORT=[0-9]{1,5}" %h/.config/soulseek/port.env > %t/soulseek-port.env'
 Restart=always
 
 [Install]

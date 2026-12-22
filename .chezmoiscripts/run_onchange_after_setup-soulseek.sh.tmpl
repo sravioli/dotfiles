@@ -6,6 +6,7 @@
 # vpn     {{ include "dot_config/containers/systemd/soulseek-vpn.container" | sha256sum }}
 # slskd   {{ include "dot_config/containers/systemd/soulseek-slskd.container" | sha256sum }}
 # port    {{ include "dot_config/soulseek/executable_port-up.sh" | sha256sum }}
+# config  {{ include "dot_config/soulseek/slskd.yml" | sha256sum }}
 # image   {{ include "dot_config/soulseek/check/Containerfile" | sha256sum }}
 # checker {{ include "dot_config/soulseek/check/check.py" | sha256sum }}
 # host    {{ include "dot_local/bin/executable_soulseek-check" | sha256sum }}
