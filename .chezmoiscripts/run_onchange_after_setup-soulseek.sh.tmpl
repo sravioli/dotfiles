@@ -13,8 +13,7 @@ set -e
 command -v podman >/dev/null || { echo "podman not installed; skipping Soulseek"; exit 0; }
 slsk="$HOME/slsk"
 app="$HOME/.local/share/soulseek/app"
-mkdir -p "$slsk/.inbox" "$slsk/share" "$app"
-chmod 755 "$slsk/share"
+mkdir -p "$slsk/.inbox" "$app"
 # Inside `podman unshare`, uid 1000 is the containers' user (a subuid on the host) and uid 0 is you.
 podman unshare chown 1000:1000 "$app"
 # slskd writes the inbox; the default ACLs keep everything it creates editable by you too
