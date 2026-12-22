@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 HOME = Path(os.environ.get("SOULSEEK_CHECK_HOME", Path.home()))  # override for tests only
-SLSK = HOME / "Downloads/slsk"
+SLSK = HOME / "slsk"
 VERIFIED = SLSK / "verified"
 REPORT = SLSK / "report.txt"
 BASE = HOME / ".local/share/soulseek/check"

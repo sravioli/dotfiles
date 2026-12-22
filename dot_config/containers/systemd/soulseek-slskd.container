@@ -25,8 +25,8 @@ EnvironmentFile=%h/.config/soulseek/port.env
 Environment=SLSKD_DOWNLOADS_DIR=/downloads SLSKD_INCOMPLETE_DIR=/app/incomplete
 Volume=%h/.local/share/soulseek/app:/app
 Volume=%h/Music:/music:ro
-Volume=%h/Downloads/slsk/share:/share:ro
-Volume=%h/Downloads/slsk/.inbox:/downloads
+Volume=%h/slsk/share:/share:ro
+Volume=%h/slsk/.inbox:/downloads
 
 [Service]
 Restart=always

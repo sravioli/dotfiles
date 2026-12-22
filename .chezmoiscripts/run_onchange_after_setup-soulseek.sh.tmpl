@@ -11,7 +11,7 @@
 # host    {{ include "dot_local/bin/executable_soulseek-check" | sha256sum }}
 set -e
 command -v podman >/dev/null || { echo "podman not installed; skipping Soulseek"; exit 0; }
-slsk="$HOME/Downloads/slsk"
+slsk="$HOME/slsk"
 app="$HOME/.local/share/soulseek/app"
 mkdir -p "$slsk/.inbox" "$slsk/share" "$app"
 chmod 755 "$slsk/share"
