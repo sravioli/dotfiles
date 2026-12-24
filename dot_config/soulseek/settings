@@ -1,0 +1,14 @@
+# Soulseek settings. install.sh copies this to ~/.config/soulseek/settings: edit it there, then re-run ./install.sh
+
+# Folder to share with other people, read-only. Everything in it is visible to them.
+MUSIC_DIR=~/Music/lib
+
+# yes: you use the Proton VPN app on this PC. Soulseek runs only while the app is connected.
+# no:  you don't. Soulseek starts when you log in. Never connect the app while it is set to no.
+PROTON_APP=yes
+
+# Countries for Soulseek's own VPN tunnel, separated by commas. They need Proton P2P servers.
+VPN_COUNTRIES=Switzerland,Sweden
+
+# Files scanned at once (1 to 16). Scans may use up to this many GB of memory, plus 2.
+SCAN_WORKERS=4

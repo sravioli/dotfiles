@@ -58,7 +58,26 @@ The scripts in `.chezmoiscripts/` handle what chezmoi can't do by copying files,
 - on Carbon only (a Zephyrus G14 GA403UV, which never wakes from sleep): set up hibernation for when you close the lid on battery. This adds a swap file and keeps NVIDIA out of the initramfs.
 - send system DNS through Cloudflare's [Oblivious DoH](https://developers.cloudflare.com/1.1.1.1/encryption/oblivious-dns-over-https/) with [dnscrypt-proxy](https://github.com/DNSCrypt/dnscrypt-proxy), and pin the fastest relay each time Proton VPN connects. The config and scripts for this are in `dnscrypt/`. If DNS stops working mid-session, reconnect Proton or run `sudo odoh-relay-rank`.
 
-Soulseek has its own repo, [slsk](https://github.com/sravioli/slsk), with its own installer.
+### Soulseek
+
+Soulseek has its own repo, [slsk](https://github.com/sravioli/slsk). The first apply clones it into `~/source/slsk` and writes its settings to `~/.config/soulseek/settings`, but does not install it. To install it:
+
+1. Put your music in `~/Music/lib`. The installer stops if this folder doesn't exist.
+2. Run the installer:
+
+   ```sh
+   ~/source/slsk/install.sh
+   ```
+
+3. Log in with `pass-cli login`, then store the secrets:
+
+   ```sh
+   ~/.local/bin/soulseek-secrets --pass arr
+   ```
+
+4. Reconnect Proton VPN.
+
+### Themes
 
 Themes for delta, bat, btop, gitui and oh-my-posh come from [kanagawa-community](https://github.com/kanagawa-community) via `.chezmoiexternal.toml`, pinned to a tag or commit. To update one of these themes, change its pin there. The fish theme also comes from kanagawa-community, but fisher installs it from `dot_config/fish/fish_plugins`, without a pin.
 

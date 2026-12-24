@@ -7,6 +7,11 @@ url = "https://github.com/sravioli/nvim.git"
 type = "git-repo"
 url = "https://github.com/sravioli/wezterm.git"
 
+# Soulseek: only cloned here. Its own install.sh sets it up, once the music folder and secrets exist
+["source/slsk"]
+type = "git-repo"
+url = "https://github.com/sravioli/slsk.git"
+
 # kanagawa-community/delta install steps: theme gitconfigs into ~/.config/delta
 [".config/delta"]
 type = "archive"
