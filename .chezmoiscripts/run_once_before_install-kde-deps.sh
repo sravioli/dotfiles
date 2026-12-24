@@ -17,10 +17,14 @@ pkgs="kora-icon-theme wezterm-nightly-bin spotify spotifast-bin zen-browser-bin
   calibre mkvtoolnix-gui vlc qbittorrent localsend yacreader-poppler torbrowser-launcher spicetify-bin
   sddm-silent-theme git breeze-icons konsole kate
   neovim tmux npm yarn uv prettier markdownlint-cli2 yamllint meld wl-clipboard opencode-beta ollama
-  dnscrypt-proxy bind jq imagemagick handbrake-full nvtop nvidia-prime rog-control-center btop cava pacman-contrib zoxide yazi-nightly-bin podman"
-# test/container.sh sets CHEZMOI_SKIP_COMPILED: these AUR packages build from source and take very long
+  dnscrypt-proxy bind jq imagemagick handbrake-full nvtop nvidia-prime rog-control-center btop cava pacman-contrib zoxide yazi-nightly-bin podman
+  discord gimp blender strawberry whipper easyeffects chromium prismlauncher stirling-pdf-desktop namida-bin
+  openlogi lact flatpak vinegar zathura zathura-pdf-mupdf ufw profile-sync-daemon
+  android-tools aws-cli-v2 hurl pgcli mitmproxy yaak-bin lua-language-server podman-compose qemu-desktop cuda
+  opam elan-lean selene"
+# test/container.sh sets CHEZMOI_SKIP_COMPILED: these build from source and take very long; cuda is a 6 GB install
 if [ -n "${CHEZMOI_SKIP_COMPILED:-}" ]; then
-  for p in yacreader-poppler handbrake-full; do pkgs=$(echo "$pkgs" | sed "s/ $p\b//"); done
+  for p in yacreader-poppler handbrake-full openlogi vinegar elan-lean cuda; do pkgs=$(echo "$pkgs" | sed "s/ $p\b//"); done
 fi
 # AUR packages; --noconfirm skips PKGBUILD review. yay keeps going past failed builds;
 # don't fail the script on them, or chezmoi aborts the apply before writing any dotfiles.

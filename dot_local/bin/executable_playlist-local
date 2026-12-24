@@ -1,0 +1,67 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# dependencies = ["mutagen", "spotipy"]
+# ///
+"""Rebuild a Spotify playlist from local files -> .m3u8, list what's missing.
+usage: playlist-local <playlist URL | exportify.csv> [music_dir=~/Music] [out.m3u8]
+URL mode needs a free Spotify dev app: export SPOTIPY_CLIENT_ID and SPOTIPY_CLIENT_SECRET
+(redirect URI http://127.0.0.1:8888/callback in the app settings). First run opens a browser to log in."""
+import os
+import csv, re, sys, unicodedata
+from pathlib import Path
+from mutagen import File
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\(.*?\)|\[.*?\]| - .*(remaster|version|mix|edit|live).*", "", s)  # shortcut: drops all bracketed text, may merge distinct versions
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+src = sys.argv[1]
+root = Path(sys.argv[2] if len(sys.argv) > 2 else "~/Music").expanduser()
+out = Path(sys.argv[3] if len(sys.argv) > 3 else ("playlist.m3u8" if "://" in src or src.startswith("spotify:") else Path(src).with_suffix(".m3u8")))
+
+index = {}  # normalized title -> [(path, {artists}, seconds)]
+for p in root.rglob("*"):
+    if p.suffix.lower() not in {".flac", ".mp3", ".m4a", ".ogg", ".opus", ".wav"}:
+        continue
+    f = File(p, easy=True)
+    if not f or not f.get("title"):
+        continue
+    artists = {norm(a) for k in ("artist", "albumartist") for a in f.get(k, [])}
+    index.setdefault(norm(f["title"][0]), []).append((p, artists, f.info.length))
+
+def spotify_rows(url):
+    import spotipy
+    from spotipy.oauth2 import SpotifyOAuth
+    os.environ.setdefault("SPOTIPY_REDIRECT_URI", "http://127.0.0.1:8888/callback")
+    sp = spotipy.Spotify(auth_manager=SpotifyOAuth(scope="playlist-read-private playlist-read-collaborative"))
+    page = sp.playlist_items(url, additional_types=("track",))
+    while page:
+        for it in page["items"]:
+            t = it.get("track") or it.get("item")  # local/removed tracks have no data
+            if not (t and t.get("name")):  # removed/unavailable: still report it
+                yield {"Track Name": "<unavailable on Spotify>", "Artist Name(s)": "?", "Duration (ms)": 0}
+            else:
+                yield {"Track Name": t["name"], "Duration (ms)": t["duration_ms"],
+                       "Artist Name(s)": ";".join(a["name"] for a in t["artists"])}
+        page = sp.next(page) if page["next"] else None
+
+rows = spotify_rows(src) if "://" in src or src.startswith("spotify:") else csv.DictReader(Path(src).open(encoding="utf-8-sig"))
+found, missing = [], []
+for row in rows:
+    title, secs = row["Track Name"], float(row.get("Duration (ms)") or 0) / 1000
+    artists = {norm(a) for a in re.split(r"[;,]", row["Artist Name(s)"])}
+    cands = [c for c in index.get(norm(title), []) if c[1] & artists]
+    if cands:  # closest duration breaks ties between remasters/live versions
+        found.append(min(cands, key=lambda c: abs(c[2] - secs))[0])
+    else:
+        missing.append(f'{row["Artist Name(s)"]} - {title}')
+
+out.write_text("#EXTM3U\n" + "\n".join(map(str, found)) + "\n")
+miss_file = out.with_suffix(".missing.txt")
+miss_file.write_text("\n".join(missing) + ("\n" if missing else ""))
+print(f"{len(found)} matched, {len(missing)} missing of {len(found) + len(missing)} -> {out}")
+for m in missing:
+    print("  missing:", m)
+if missing:
+    print(f"missing list saved to {miss_file}")

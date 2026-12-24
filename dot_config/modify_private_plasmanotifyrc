@@ -1,0 +1,7 @@
+#!/bin/sh
+# Sets only the popup position; Plasma keeps its own list of seen apps in the same file.
+t=$(mktemp); trap 'rm -f "$t"' EXIT
+cat > "$t"
+# no kwriteconfig6 (CI): the file stays as it is
+if command -v kwriteconfig6 >/dev/null; then kwriteconfig6 --file "$t" --group Notifications --key PopupPosition TopRight; fi
+cat "$t"

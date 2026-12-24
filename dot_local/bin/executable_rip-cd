@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Insert a CD, run `rip-cd`. First run also does the one-time drive setup.
+# Output: ~/Music/<Artist>/<Album>/<NN> - <Title>.flac, then ejects.
+# If MusicBrainz doesn't know the disc, asks whether to rip with placeholder names.
+set -euo pipefail
+
+command -v whipper >/dev/null || { echo "whipper not installed (AUR: whipper)" >&2; exit 1; }
+dev=${CD_DEVICE:+--device "$CD_DEVICE"}
+
+# One-time per drive; whipper warns on `drive list` until each is done.
+state=$(whipper drive list 2>&1)
+if grep -q "no read offset" <<<"$state"; then
+  whipper offset find || { echo "offset find failed (disc not in AccurateRip?): try another disc" >&2; exit 1; }
+fi
+if grep -q "audio cache can be defeated" <<<"$state"; then
+  whipper drive analyze
+fi
+
+rip() {
+  # shellcheck disable=SC2086
+  whipper cd $dev rip \
+    --output-directory "${MUSIC_DIR:-$HOME/Music}" \
+    --track-template '%A/%d/%t - %n' \
+    --disc-template '%A/%d/%d' \
+    "$@"
+}
+
+err=$(mktemp); trap 'rm -f "$err"' EXIT
+if ! rip "$@" 2> >(tee "$err" >&2); then
+  sleep 0.5  # let tee flush
+  if grep -q "unable to retrieve disc metadata" "$err" && [[ -t 0 ]]; then
+    read -r -p "Disc not found in MusicBrainz. Rip with placeholder names (Unknown Artist) and tag later? [y/N] " a
+    [[ $a == [yY]* ]] || exit 1
+    rip --unknown "$@"
+    # Name/tag from the disc's own CD-Text; leaves incomplete rips untouched.
+    for d in "${MUSIC_DIR:-$HOME/Music}/Unknown Artist"/*/; do rip-tag "$d" || true; done
+  else
+    exit 1
+  fi
+fi
+
+eject "${CD_DEVICE:-/dev/cdrom}" 2>/dev/null || true

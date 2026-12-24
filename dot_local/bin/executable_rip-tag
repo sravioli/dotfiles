@@ -1,0 +1,65 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# dependencies = ["mutagen"]
+# ///
+"""Tag + rename an 'Unknown Artist' whipper rip from the disc's own CD-Text (in its .cue).
+usage: rip-tag <rip folder> [--dry-run]   (output root: $MUSIC_DIR or ~/Music)"""
+import os, re, sys
+from pathlib import Path
+from mutagen.flac import FLAC
+
+def clean(s):  # safe path component
+    return re.sub(r"\s+", " ", s.replace("/", "-")).strip().strip(".") or "Unknown"
+
+src = Path(sys.argv[1])
+dry = "--dry-run" in sys.argv
+cue = next(src.glob("*.cue"), None)
+if not cue:
+    sys.exit("no .cue in folder")
+text = cue.read_text(encoding="utf-8")
+
+head, *tracks = re.split(r"^\s*TRACK ", text, flags=re.M)
+q = lambda key, s: (m.group(1) if (m := re.search(rf'^\s*{key} "(.*)"', s, re.M)) else None)
+artist, album = q("PERFORMER", head), q("TITLE", head)
+if not (artist and album):
+    sys.exit("cue has no disc artist/title (no CD-Text on this disc)")
+
+jobs = []
+for t in tracks:
+    n = int(t.split()[0])
+    old = next(src.glob(f"{n:02d} - *.flac"), None)
+    if not old:
+        sys.exit(f"track {n} not ripped yet: finish the rip first (folder left untouched)")
+    jobs.append((n, old, q("TITLE", t) or f"Track {n}", q("PERFORMER", t) or artist, q("ISRC", t)))
+
+dest = Path(os.environ.get("MUSIC_DIR", "~/Music")).expanduser() / clean(artist) / clean(album)
+if dest.exists():
+    sys.exit(f"{dest} already exists, refusing to merge")
+
+names = {}
+for n, old, title, tartist, isrc in jobs:
+    new = f"{n:02d} - {clean(title)}.flac"
+    names[old.name] = new
+    print(f"{old.name}  ->  {dest / new}")
+if dry:
+    sys.exit(0)
+
+dest.mkdir(parents=True)
+for n, old, title, tartist, isrc in jobs:
+    f = FLAC(old)
+    f["artist"], f["albumartist"], f["album"] = tartist.strip(), artist.strip(), album.strip()
+    f["title"], f["tracknumber"], f["tracktotal"] = title.strip(), str(n), str(len(jobs))
+    if isrc:
+        f["isrc"] = isrc
+    f.save()
+    old.rename(dest / names[old.name])
+
+for other in src.iterdir():  # cue/log/m3u/toc follow the tracks, with FILE names fixed
+    body = other.read_text(encoding="utf-8") if other.suffix in {".cue", ".m3u"} else None
+    if body is not None:
+        for o, n in names.items():
+            body = body.replace(o, n)
+        other.write_text(body, encoding="utf-8")
+    other.rename(dest / other.name)
+src.rmdir()
+print(f"done: {dest}")

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Game wrapper: lower CPU PPT so the GPU gets Dynamic Boost + cooling headroom while gaming,
+# then restore firmware behavior (default PPT, stock fans) on exit.
+# Steam launch options:  /home/srv/.local/bin/game-ppt %command%
+# Lutris:                System options -> Command prefix: /home/srv/.local/bin/game-ppt
+# Overrides (env):  PPT_PL1=45 PPT_PL2=55   VRAM_CAP_MB=6400 (default 0 = never cap)
+# Check what it would do:  game-ppt --status
+PL1=${PPT_PL1:-55}
+PL2=${PPT_PL2:-65}
+VRAM_CAP_MB=${VRAM_CAP_MB:-0}  # off: a smaller DX12 budget only adds streaming stutter (tested AC4 Resynced)
+NV_PCI=0000:01:00.0   # RTX 4060
+
+# True when the 4060 drives a connected display: MUX on, or a monitor on its HDMI port.
+# Then the desktop also lives in its VRAM, so the game must be told it has less.
+dgpu_drives_display() {
+    local c n
+    for c in /sys/class/drm/card*-*; do
+        n=${c##*/}
+        [[ $(<"$c/status") == connected ]] || continue
+        [[ $(readlink -f "/sys/class/drm/${n%%-*}/device") == */"$NV_PCI" ]] && return 0
+    done 2>/dev/null
+    return 1
+}
+
+ppt_default() {
+    asusctl armoury get "$1" 2>/dev/null | sed -n 's/.*default: \([0-9]*\).*/\1/p'
+}
+
+if [[ $1 == --status ]]; then
+    if dgpu_drives_display; then echo "4060 drives a display: VRAM cap $( ((VRAM_CAP_MB > 0)) && echo "${VRAM_CAP_MB} MB" || echo off)"; else echo "hybrid, no 4060 display: no VRAM cap"; fi
+    echo "PPT while gaming: PL1=$PL1 PL2=$PL2 (restore to $(ppt_default ppt_pl1_spl)/$(ppt_default ppt_pl2_sppt))"
+    exit 0
+fi
+
+if (( VRAM_CAP_MB > 0 )) && [[ $DXVK_CONFIG != *maxDeviceMemory* ]] && dgpu_drives_display; then
+    export DXVK_CONFIG="${DXVK_CONFIG:+$DXVK_CONFIG;}dxgi.maxDeviceMemory = $VRAM_CAP_MB"
+fi
+
+DEF_PL1=$(ppt_default ppt_pl1_spl); DEF_PL2=$(ppt_default ppt_pl2_sppt)
+restore() {
+    # "tuning false" alone leaves the gaming PPT values in place, so set them back explicitly.
+    asusctl armoury set ppt_pl1_spl "${DEF_PL1:-80}"
+    asusctl armoury set ppt_pl2_sppt "${DEF_PL2:-80}"
+    asusctl profile tuning false
+    asusctl fan-curve --mod-profile performance --enable-fan-curves false
+}
+trap restore EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+# tuning needs custom fan curves enabled; order matters
+asusctl fan-curve --mod-profile performance --enable-fan-curves true
+asusctl profile tuning true
+asusctl armoury set ppt_pl1_spl "$PL1"
+asusctl armoury set ppt_pl2_sppt "$PL2"
+
+"$@"

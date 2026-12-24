@@ -49,6 +49,8 @@ The scripts in `.chezmoiscripts/` handle what chezmoi can't do by copying files,
 
 - rank the pacman mirrors, like "Rank mirrors" in [CachyOS Hello](https://wiki.cachyos.org/features/cachyos_hello/)
 - install the packages
+- install the tools that don't come from pacman: `posting`, `grip` and `specify-cli` with uv, `codex` and `openspec` with npm, and [Sober](https://sober.vinegarhq.org) from Flathub
+- turn on the firewall, with SSH (22/tcp) and WireGuard (51820/udp) allowed in, plus the LACT and [profile-sync-daemon](https://github.com/graysky2/profile-sync-daemon) services
 - install oh-my-posh with its upstream installer, the first time only
 - make SDDM the login screen (recent CachyOS ISOs default to Plasma Login Manager) and theme it
 - patch [Spotify](https://www.spotify.com) with [Spicetify](https://spicetify.app) (Text theme, Marketplace), even if you never opened Spotify
@@ -96,7 +98,13 @@ The fish config in `dot_config/fish/` is split by job:
 - `conf.d/surround.fish`: [nvim-surround](https://github.com/kylechui/nvim-surround) keys: `ds"`, `cs"'`, `ysiw)`, `yss(`, visual `S(`. Any punctuation works, and so do `t` for tags and `f` for calls.
 - `functions/`: one file per function, autoloaded. `y` is the [yazi](https://yazi-rs.github.io) wrapper that changes to the directory you quit in.
 
-`system-upgrade` updates packages, plugins, oh-my-posh and Spotify's patch in one run.
+`~/.local/bin` holds my own scripts:
+
+- `system-upgrade`: updates packages, plugins, oh-my-posh and Spotify's patch in one run
+- `game-ppt`: lowers the CPU power limit while a game runs. It only suits the G14.
+- `rip-cd` and `rip-tag`: rip a CD with [whipper](https://github.com/whipper-team/whipper), and name the rip from the disc's CD-Text
+- `playlist-local`: rebuilds a Spotify playlist from local files
+- `met-wallpapers`: downloads ukiyo-e prints from The Met as wallpapers
 
 ## Keeping the repo in sync
 
@@ -134,7 +142,7 @@ sudo pacman -S --needed chezmoi podman qemu-desktop edk2-ovmf
 ```
 
 - `test/check.sh` (seconds): renders and syntax-checks every script, then applies the dotfiles into a temporary folder. It runs in [GitHub Actions](https://docs.github.com/actions) on every push and as my git pre-commit hook.
-- `test/container.sh` (slow): runs a full apply as a new user in a CachyOS [podman](https://podman.io) container. It installs all packages except two AUR packages that take very long to compile. The container has no desktop.
+- `test/container.sh` (slow): runs a full apply as a new user in a CachyOS [podman](https://podman.io) container. It installs all packages except `cuda` and the AUR packages that take very long to compile. The container has no desktop.
 - `test/vm.sh install`, then `test/vm.sh` (slowest): boots CachyOS in [QEMU](https://www.qemu.org) to check the desktop and login screen. `install` makes a base disk from the latest ISO. Each `test/vm.sh` run then boots a throwaway copy, so every run is a fresh install. Images go in `~/vms`, or in `VM_DIR` if you set it.
 
 The VM sees the repo as the 9p share `dotfiles`. Mount it, then apply the dotfiles from a text console, as on a real machine:

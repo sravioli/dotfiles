@@ -1,0 +1,9 @@
+directory: {{ .chezmoi.homeDir }}/Music/SpotiFLAC
+library: ~/.config/beets/library.db
+import:
+  move: yes
+  autotag: no
+  quiet: yes
+paths:
+  default: $albumartist/$year - $album/$disc-$track - $title
+  comp: Various Artists/$year - $album/$disc-$track - $title
