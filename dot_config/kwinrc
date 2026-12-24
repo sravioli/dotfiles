@@ -34,6 +34,14 @@ tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"wi
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
+[Tiling][a128c482-af12-4a66-8667-66ef8eaebf9c][f01c8d44-a963-4aa8-a9c8-0d688a68b615]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Tiling][a128c482-af12-4a66-8667-66ef8eaebf9c][f08c1fd8-fc53-4ff4-b6be-dfa5dd08abb1]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
 [Tiling][af96d31f-9437-413f-a34e-28ac858e1502][]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
@@ -54,9 +62,17 @@ tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"wi
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
+[Tiling][af96d31f-9437-413f-a34e-28ac858e1502][f01c8d44-a963-4aa8-a9c8-0d688a68b615]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Tiling][af96d31f-9437-413f-a34e-28ac858e1502][f08c1fd8-fc53-4ff4-b6be-dfa5dd08abb1]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
 [Windows_HDR]
-MaxLuminance=850
-Reference=350
+MaxLuminance=800
+Reference=240
 
 [Xwayland]
 Scale=1.6

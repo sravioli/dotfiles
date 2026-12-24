@@ -7,7 +7,7 @@ background_color=000000
 font_size=24
 text_color=FFFFFF
 position=top-left
-gpu_list=0
+{{ if eq .chezmoi.hostname "Carbon" }}pci_dev=0000:01:00.0{{ else }}gpu_list=0{{ end }}
 table_columns=3
 gpu_text=GPU
 gpu_stats
