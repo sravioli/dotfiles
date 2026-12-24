@@ -22,12 +22,13 @@ Secret=soulseek-username,type=env,target=SLSKD_SLSK_USERNAME
 Secret=soulseek-password,type=env,target=SLSKD_SLSK_PASSWORD
 Secret=soulseek-username,type=env,target=SLSKD_USERNAME
 Secret=soulseek-web-password,type=env,target=SLSKD_PASSWORD
-Environment=SLSKD_SHARED_DIR=/music SLSKD_NO_HTTPS=true
+Secret=soulseek-api-key,type=env,target=SLSKD_API_KEY
+Environment=SLSKD_SHARED_DIR=/music/lib SLSKD_NO_HTTPS=true
 EnvironmentFile=%t/soulseek-port.env
 Environment=SLSKD_DOWNLOADS_DIR=/downloads SLSKD_INCOMPLETE_DIR=/app/incomplete
 Volume=%h/.local/share/soulseek/app:/app
 Volume=%h/.config/soulseek/slskd.yml:/app/slskd.yml:ro
-Volume=%h/Music:/music:ro
+Volume=%h/Music/lib:/music/lib:ro
 Volume=%t/soulseek-resolv.conf:/etc/resolv.conf:ro
 Volume=%h/slsk/.inbox:/downloads
 

@@ -9,10 +9,12 @@ The host trusts nothing here except well-formed lines with known indexes.
 import os
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
 IN, OUT, DB = "/in", "/out", "/db"
+WORKERS = 4  # each clamscan needs about 1 GB: raise --memory in soulseek-check along with this
 
 AUDIO = {"flac", "mp3", "m4a", "aac", "ogg", "opus", "wav", "aiff", "aif", "ape", "wv", "mka"}
 LOSSLESS_CODECS = {"flac", "alac", "ape", "wavpack", "tta"}
@@ -138,42 +140,49 @@ def check_audio(path, idx):
 
 
 def clamscan(names):
-    """Return {name: reason} for infected files, or None if the scan itself failed."""
-    rc, out, _ = run(["clamscan", "--no-summary", "--infected", "--stdout", "-d", DB, "-r",
+    """Return {name: reason} for infected files, and for all of these files if the scan itself failed."""
+    rc, out, _ = run(["clamscan", "--no-summary", "--infected", "--stdout", "-d", DB,
                       "--max-filesize=2000M", "--max-scansize=4000M", "--alert-exceeds-max=yes",
-                      "--alert-encrypted=yes", IN], 7200)
+                      "--alert-encrypted=yes", *(f"{IN}/{n}" for n in names)], 7200)
     if rc not in (0, 1):
-        return None
+        return dict.fromkeys(names, "virus scan failed")
     found = {}
     for line in out.splitlines():
         m = re.fullmatch(r"/in/(.+?): (.+) FOUND", line)
         if m and m.group(1) in names:
-            found[m.group(1)] = m.group(2)
+            found[m.group(1)] = f"virus: {m.group(2)}"
     return found
+
+
+def check(name, infected):
+    idx, ext = name.split(".", 1)
+    path = f"{IN}/{name}"
+    verdict, notes = "clean", []
+    try:
+        if name in infected:
+            verdict, notes = "quarantine", [infected[name]]
+        else:
+            ok, why = type_ok(path, ext)
+            if not ok:
+                verdict, notes = "quarantine", [why]
+            elif ext in AUDIO:
+                verdict, notes = check_audio(path, idx)
+    except Exception as e:  # one bad file must not hide verdicts for the rest
+        verdict, notes = "quarantine", [f"checker error: {type(e).__name__}"]
+    reason = "; ".join(notes).replace("\t", " ").replace("\n", " ")[:300]
+    return f"{idx}\t{verdict}\t{reason}"
 
 
 def main():
     names = sorted(n for n in os.listdir(IN) if re.fullmatch(r"\d+\.[a-z0-9]{1,8}", n))
-    infected = clamscan(set(names))
-    for name in names:
-        idx, ext = name.split(".", 1)
-        path = f"{IN}/{name}"
-        verdict, notes = "clean", []
-        try:
-            if infected is None:
-                verdict, notes = "quarantine", ["virus scan failed"]
-            elif name in infected:
-                verdict, notes = "quarantine", [f"virus: {infected[name]}"]
-            else:
-                ok, why = type_ok(path, ext)
-                if not ok:
-                    verdict, notes = "quarantine", [why]
-                elif ext in AUDIO:
-                    verdict, notes = check_audio(path, idx)
-        except Exception as e:  # one bad file must not hide verdicts for the rest
-            verdict, notes = "quarantine", [f"checker error: {type(e).__name__}"]
-        reason = "; ".join(notes).replace("\t", " ").replace("\n", " ")[:300]
-        print(f"{idx}\t{verdict}\t{reason}", flush=True)
+    by_size = sorted(names, key=lambda n: os.path.getsize(f"{IN}/{n}"), reverse=True)
+    groups = [group for i in range(WORKERS) if (group := by_size[i::WORKERS])]
+    with ThreadPoolExecutor(WORKERS) as pool:
+        infected = {}
+        for found in pool.map(clamscan, groups):
+            infected |= found
+        for line in pool.map(lambda name: check(name, infected), names):
+            print(line, flush=True)
 
 
 if __name__ == "__main__":
