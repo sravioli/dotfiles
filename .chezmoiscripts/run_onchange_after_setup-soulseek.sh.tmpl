@@ -36,8 +36,10 @@ systemctl --user enable --now soulseek-port.path soulseek-check.timer soulseek-c
 # checker image and virus database; also re-run by the daily timer
 podman image exists localhost/soulseek-check || "$HOME/.local/bin/soulseek-check" update
 
-if podman secret exists soulseek-wg-key; then
+if ! podman secret exists soulseek-wg-key; then
+  echo "Soulseek: run soulseek-secrets, then reconnect Proton VPN"
+elif [ -e /sys/class/net/proton0 ]; then
   systemctl --user restart soulseek-vpn.service
 else
-  echo "Soulseek: run soulseek-secrets, then: systemctl --user start soulseek-vpn"
+  echo "Soulseek: starts when Proton VPN connects"
 fi

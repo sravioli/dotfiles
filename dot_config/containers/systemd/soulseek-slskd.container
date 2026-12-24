@@ -35,6 +35,3 @@ Volume=%h/slsk/.inbox:/downloads
 # gluetun can write port.env: pass on one port line and nothing else
 ExecStartPre=/bin/sh -c 'grep -axEm1 "SLSKD_SLSK_LISTEN_PORT=[0-9]{1,5}" %h/.config/soulseek/port.env > %t/soulseek-port.env'
 Restart=always
-
-[Install]
-WantedBy=default.target
