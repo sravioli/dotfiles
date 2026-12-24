@@ -13,6 +13,8 @@ src={{ .chezmoi.sourceDir | quote }}/dnscrypt
 # (odoh-relay-rank pins the fastest) and skip_incompatible, so no query goes out without a relay
 sudo install -m 644 "$src/dnscrypt-proxy.toml" /etc/dnscrypt-proxy/dnscrypt-proxy.toml
 sudo install -m 755 "$src/odoh-relay-rank" /usr/local/bin/odoh-relay-rank
+# missing when NetworkManager isn't installed (test/container.sh)
+sudo mkdir -p /etc/NetworkManager/dispatcher.d /etc/NetworkManager/conf.d
 # NetworkManager runs it each time Proton VPN's proton0 comes up
 sudo install -m 755 "$src/90-odoh-relay-rank" /etc/NetworkManager/dispatcher.d/90-odoh-relay-rank
 
