@@ -1,3 +1,8 @@
+#!/bin/sh
+# Sets the Spicetify settings but keeps the [Backup] section, where Spicetify records which Spotify version it patched.
+t=$(mktemp); trap 'rm -f "$t"' EXIT
+cat > "$t"
+cat <<'END'
 [AdditionalOptions]
 extensions            = 
 custom_apps           = marketplace
@@ -29,6 +34,5 @@ remove_rtl_rule    = 1
 expose_apis        = 1
 
 ; DO NOT CHANGE!
-[Backup]
-version = 1.2.84.476.ga1ff6607
-with    = 2.42.14
+END
+if grep -q '^\[Backup\]' "$t"; then sed -n '/^\[Backup\]/,$p' "$t"; else printf '[Backup]\nversion = \nwith    = \n'; fi

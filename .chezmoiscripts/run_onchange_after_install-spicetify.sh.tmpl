@@ -1,6 +1,6 @@
 #!/bin/sh
 # Applies the spicetify theme (Text, Kanagawa scheme) and marketplace to Spotify.
-# config: {{ include "dot_config/private_spicetify/config-xpui.ini.tmpl" | sha256sum }}
+# config: {{ include "dot_config/private_spicetify/modify_config-xpui.ini.tmpl" | sha256sum }}
 # externals: {{ include ".chezmoiexternal.toml" | sha256sum }}
 spotify=/opt/spotify
 command -v spicetify >/dev/null && [ -d "$spotify" ] || { echo "spotify or spicetify not installed; skipping spicetify"; exit 0; }
