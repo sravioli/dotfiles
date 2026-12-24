@@ -34,7 +34,7 @@
   helper =
   helper = !/usr/bin/gh auth git-credential
 [init]
-  defaulBranch = main
+  defaultBranch = main
 [commit]
   gpgsign = true
 [tag]

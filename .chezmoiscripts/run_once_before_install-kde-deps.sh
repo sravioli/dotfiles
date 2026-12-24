@@ -14,7 +14,7 @@ sudo pacman -Syu --needed --noconfirm $yay vimix-cursors sddm cachyos-gaming-met
 pkgs="kora-icon-theme wezterm-nightly-bin spotify spotifast-bin zen-browser-bin
   kdeconnect proton-vpn-gtk-app protonmail-bridge proton-pass-bin proton-pass-cli-bin proton-mail-bin
   gitui git-delta github-cli cocogitto stylua lua51 luarocks otf-monaspace-nerdfonts ttf-firacode-nerd
-  calibre mkvtoolnix-gui vlc qbittorrent localsend yacreader-poppler torbrowser-launcher spicetify-bin
+  calibre mkvtoolnix-gui vlc qbittorrent localsend yacreader torbrowser-launcher spicetify-cli
   sddm-silent-theme git breeze-icons konsole kate
   neovim tmux npm yarn uv prettier markdownlint-cli2 yamllint meld wl-clipboard opencode-beta ollama
   dnscrypt-proxy bind jq imagemagick handbrake-full nvtop nvidia-prime rog-control-center btop cava pacman-contrib zoxide yazi-nightly-bin podman
@@ -24,7 +24,7 @@ pkgs="kora-icon-theme wezterm-nightly-bin spotify spotifast-bin zen-browser-bin
   opam elan-lean selene"
 # test/container.sh sets CHEZMOI_SKIP_COMPILED: these build from source and take very long; cuda is a 6 GB install
 if [ -n "${CHEZMOI_SKIP_COMPILED:-}" ]; then
-  for p in yacreader-poppler handbrake-full openlogi vinegar elan-lean cuda; do pkgs=$(echo "$pkgs" | sed "s/ $p\b//"); done
+  for p in yacreader handbrake-full openlogi vinegar elan-lean cuda; do pkgs=$(echo "$pkgs" | sed "s/ $p\b//"); done
 fi
 # AUR packages; --noconfirm skips PKGBUILD review. yay keeps going past failed builds;
 # don't fail the script on them, or chezmoi aborts the apply before writing any dotfiles.
