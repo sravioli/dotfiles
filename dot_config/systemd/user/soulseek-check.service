@@ -1,6 +1,0 @@
-[Unit]
-Description=Scan finished Soulseek downloads in an isolated container
-
-[Service]
-Type=oneshot
-ExecStart=%h/.local/bin/soulseek-check run

@@ -21,8 +21,8 @@ for f in "$repo"/.chezmoiscripts/*; do
   sh -n "$tmp/script"
   if command -v shellcheck >/dev/null; then shellcheck -s sh "$tmp/script"; fi
 done
-# repo-only scripts that the setup scripts install, and sh scripts deployed as files
-for f in "$repo"/dnscrypt/odoh-relay-rank "$repo"/dnscrypt/90-odoh-relay-rank "$repo"/dot_config/soulseek/executable_port-up.sh; do
+# repo-only scripts that the setup scripts install
+for f in "$repo"/dnscrypt/odoh-relay-rank "$repo"/dnscrypt/90-odoh-relay-rank; do
   echo "script: ${f#"$repo"/}"
   sh -n "$f"
   if command -v shellcheck >/dev/null; then shellcheck -s sh "$f"; fi

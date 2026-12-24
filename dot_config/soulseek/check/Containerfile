@@ -1,7 +1,0 @@
-# Checker image: runs with --network none on files slskd can no longer touch.
-FROM docker.io/library/alpine:3.23
-RUN apk add --no-cache clamav-scanner clamav-libunrar freshclam ffmpeg flac file python3 py3-numpy \
- && printf 'DatabaseDirectory /db\nDatabaseMirror database.clamav.net\nForeground yes\nLogTime yes\n' > /etc/clamav/freshclam.conf
-COPY check.py /usr/local/bin/check.py
-USER 1000:1000
-CMD ["python3", "-I", "/usr/local/bin/check.py"]

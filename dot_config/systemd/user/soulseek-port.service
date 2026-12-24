@@ -1,6 +1,0 @@
-[Unit]
-Description=Restart slskd on a new forwarded port
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/systemctl --user try-restart soulseek-slskd.service
